@@ -77,3 +77,48 @@ python3 -I -S -B tests/test_net_udp6_atomic.py \
 
 The existing device branches take `--compiler-dir` and `--qemu`. Their generated
 traffic includes direct and atomic requests with nonzero IPv6 trailing bytes.
+
+## Persistent TCP6 aggregate propagation, 2027-01-01
+
+The seven-protocol persistent endpoint embeds the stateless UDP6 implementation.
+Its copy still enforced the old transport-length equality, causing the TCP6 INTx
+and PIT/e1000 workflows to stop at the complete-source inheritance assertion.
+The correction in `4913270ea5920235eab1b3392fc939f3e91b2b89` propagates the exact
+UDP6 body into `src/net_ethernet_tcp6_endpoint.hepta`. It preserves the TCP6
+connection-owner implementation and all six other stateless source inverses.
+The shared direct and atomic corpus now includes trailing IPv6 payload bytes.
+
+`tests/test_net_tcp6_udp6_trim_v1.py` adds an independent native regression across
+all five persistent TCP6 phases, both direct and atomic IPv6 forms, five payload
+sizes and three suffix sizes. Each input has four variants: admitted suffix,
+changed ignored suffix, incorrect checksum, and an undersized output buffer.
+The exact predecessor source is pinned to commit
+`faad857ef7a52ddbcae842ae41f18c9ed07825ac` and its complete SHA-256 is checked.
+
+| Fresh R3 observation | Result |
+| --- | --- |
+| Current native calls | 600: 300 expected replies and 300 expected refusals |
+| Exact predecessor native calls | 150 valid suffix inputs, all refused |
+| Complete 640-byte TCP owner comparisons | 750, totaling 480,000 bytes |
+| Ordinary Core compilation | Two identical objects per source, four invocations |
+| Saved-reader negative controls | Owner's last byte, inflated count and forged predecessor origin all rejected |
+
+The native calls use allocated input, output and owner buffers with byte
+sentinels. They send no network traffic and execute no guest. These results do
+not add protected-memory or e1000 execution credit. The saved reader checks
+the complete recorded source, ELF, command and observation bindings, replays
+the Python byte oracle, and launches no compiler, external tool or native code.
+
+The first local R1/R2 observation files were lost in an executor reset. R3 is a
+new execution with its own original records. Its full evidence archive includes
+the compiler and tool executable files, all nine inherited HIA sources, all 41
+frozen repository inputs and the complete cases. The Python standard library
+and dynamically loaded runtime libraries are not included.
+
+The source-level failures were GitHub Actions jobs `164829106675` and
+`164829106988`. The TCP6 workflow now runs the explicit suffix regression and
+its saved reader after the existing native and e1000 checks. CI results remain
+attributed to their own runs.
+
+See [`validation/tcp6-udp6-trim-v1-20270101`](../validation/tcp6-udp6-trim-v1-20270101/README.md)
+for the R3 archive and independent saved-reader result.

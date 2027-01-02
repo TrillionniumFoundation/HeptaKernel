@@ -48,6 +48,7 @@ on:
       - tests/test_net_neighbor_learning.py
       - tests/test_net_tcp6.py
       - tests/test_net_tcp6_endpoint.py
+      - tests/test_net_tcp6_udp6_trim_v1.py
       - tests/test_net_tcp6_qemu.py
       - tests/test_net_udp.py
       - tests/test_net_udp6.py
@@ -102,6 +103,7 @@ on:
       - tests/test_net_neighbor_learning.py
       - tests/test_net_tcp6.py
       - tests/test_net_tcp6_endpoint.py
+      - tests/test_net_tcp6_udp6_trim_v1.py
       - tests/test_net_tcp6_qemu.py
       - tests/test_net_udp.py
       - tests/test_net_udp6.py
@@ -120,6 +122,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Retain the exact predecessor for the UDP6 trim regression
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: faad857ef7a52ddbcae842ae41f18c9ed07825ac
+          path: .upstream/tcp6-trim-parent
+          sparse-checkout: /src/net_ethernet_tcp6_endpoint.hepta
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: TrillionniumFoundation/Hepta
@@ -136,11 +147,12 @@ jobs:
         with:
           python-version: '3.14'
       - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
-      - name: Trust only the three checked-out workspaces
+      - name: Trust only the four checked-out workspaces
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/tcp6-trim-parent"
       - name: Reproduce both explicitly locked native compilers
         run: |
           python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
@@ -148,6 +160,10 @@ jobs:
       - name: Verify TCP6 owner, unchanged stateless entry and actual e1000 wire/state
         run: |
           make test-net-tcp6-endpoint HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+      - name: Execute the UDP6 suffix regression in every persistent TCP6 phase
+        run: |
+          make test-net-tcp6-udp6-trim HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler"
+          make verify-net-tcp6-udp6-trim
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -155,6 +171,8 @@ jobs:
           path: |
             build/net-tcp6-endpoint-qemu.*/
             build/net-tcp6-endpoint-report.json
+            build/net-tcp6-udp6-trim/
+            .upstream/tcp6-trim-parent/src/net_ethernet_tcp6_endpoint.hepta
             ${{ runner.temp }}/core-compiler/bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/report.json
