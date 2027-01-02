@@ -15,7 +15,7 @@ The current native integration checkpoints are:
 | [Exec joint frame owner and PMM](exec-joint-frames-native-v1.md) | 373 actual host-native calls: 28 successes and 345 refusals; complete 73,634-byte loaded text, 56 actual predecessor-linked calls and nine semantic saved controls. | Real physical-frame provider and materializer composition, publication and old-address-space retirement. |
 | [First-exec eight-page materialization](exec-materialize-guest-v1.md) | 110 PC/Q35 guests, 110 attempts, 108 returns, ten complete copies, 92 refusals and eight exact compiled-defect rejections; 27 saved-memory regressions and complete zero-new-guest replay. | Real provider/caller composition, terminal publication and old-address-space retirement. |
 | [Directory FD operations under real 327-page leases](directory-workspace327-fd-guest-v1.md) | Two PC/Q35 guests, 138 public HIA calls, 14 directory calls and 32 retained hardware-fault checks; complete traces and nine saved-data controls replay successfully. | The CPL3 composition below now joins these live owners; complete regression migration and production routing remain. |
-| [Complete CPL3 directory matrix with owner-v2 leases](directory-workspace327-fd-cpl3-guest-v2.md) | All ten original cases on PC and Q35: 20 guests, 1,728 complete public HIA returns, 62 user returns and 1,008 full-state trace events; full saved replay and 2,108-member archive readback pass. | Connect the real device snapshot producer, pathname resolution and production routing. The v2 image supplies an exact immutable ELF snapshot. |
+| [Complete CPL3 directory matrix with owner-v2 leases](directory-workspace327-fd-cpl3-guest-v2.md) | All ten original cases on PC and Q35: 20 guests, 1,728 complete public HIA returns, 62 user returns and 1,008 full-state trace events; full saved replay and 2,108-member archive readback pass. Independent hosted run 53293169994 now also passes every stage, including the complete 7,651-member evidence archive. | Connect the real device snapshot producer, pathname resolution and production routing. The v2 image supplies an exact immutable ELF snapshot. |
 | [Fresh runtime120 heap and scalar usercopy](prepared-runtime120-heap-fresh-v1.md) | The newly source-built and independently admitted image now passes all 34 original PC/Q35 guests, 172 returns and 196,608 complete heap-frame bytes. Independent saved replay rejects all 16 controls; complete fresh/saved archive readback passes. | Remaining vector and descriptor consumers and the complete default guest matrix. Hosted run 53295862721 also passes the full fresh build, 34 guests, saved controls and 15,452-member archive. |
 | [Fresh runtime120 complete prepared shared VM](prepared-runtime120-shared-vm-fresh-v1.md) | All 35 original cases pass: 27 positive guests, eight early refusals and 372 returns. Independent saved replay checks all 19 controls; thirty actual-capture data tests and complete 6,556/454-member fresh/saved archives pass. | Qualify the unchanged original 24-case default workload against the prepared owner before selecting a new production image. |
 
@@ -46,8 +46,13 @@ The provider correction now passes 27 original-root regressions. The
 Their exact original runtime105 payloads now restore the full 215-file proof
 closure. Corrected hosted run
 [53293406825](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53293406825)
-has passed restoration and is executing the original 45-boot campaign and
-saved replay. The earlier failed report remains retained separately. The independent fresh chain retains its
+passes restoration and its final unchanged-input readback, then fails before
+the first guest in the original report traversal: `campaign_safe_output` treats
+a nested `source_inputs` record as a path-to-receipt inventory and raises a
+`TypeError`. Its complete 98-member failure archive remains retained. The
+[hosted failure receipt](../validation/runtime109-retained-resume-hosted-20270102/failed-53293406825.json)
+keeps this open blocker separate from the repaired proof-source restoration.
+The complete 45-boot campaign and saved replay remain unqualified. The independent fresh chain retains its
 [corrected execution budget](runtime109-fresh-ci-execution-budget-v1.md).
 Full guest acceptance remains open until the original complete gates pass.
 

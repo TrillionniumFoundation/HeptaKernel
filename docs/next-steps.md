@@ -23,7 +23,9 @@ now passes both actual guests and saved replay: 138 public HIA calls, including
 seam. The [new CPL3 composition](directory-workspace327-fd-cpl3-guest-v1.md)
 now joins the same physical owners and leases. Its [complete v2 matrix](directory-workspace327-fd-cpl3-guest-v2.md)
 passes all 20 PC/Q35 guests, 1,728 public HIA returns and 1,008 full-state trace
-events, complete saved replay and full archive readback. The next device
+events, complete saved replay and full archive readback. Independent hosted
+run 53293169994 also passes all stages and its complete 7,651-member archive.
+The next device
 composition must produce the 8 MiB snapshot through actual virtio reads and
 preserve exclusive DMA/context lifetime through the complete guest.
 
@@ -57,8 +59,13 @@ and retained image selection are summarized in [implementation status](implement
    The 27 provider and 32 restoration/accounting regressions pass. The first
    retained run exposed two missing original proof documents before its guest
    loop; their exact old payloads now complete all 215 proof sources. Corrected
-   run 53293406825 has passed restoration and is executing all 45 original
-   guests and complete saved replay.
+   run 53293406825 passes restoration and final custody, then fails before
+   guest execution in `campaign_safe_output`: recursive `source_inputs`
+   traversal confuses a nested record with a source inventory. Repair that
+   consumer boundary while preserving every original artifact and source,
+   then execute all 45 original guests and the complete saved replay. The
+   [failure receipt](../validation/runtime109-retained-resume-hosted-20270102/failed-53293406825.json)
+   retains the full original failure and archive identity.
    Also continue the independent fresh runtime105-to109 chain under its
    corrected execution budget, retaining each route's original evidence.
 2. Qualify every unchanged original workload in the 24-case default campaign
