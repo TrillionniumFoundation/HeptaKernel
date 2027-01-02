@@ -275,8 +275,30 @@ All 964 members passed hash, size, mode and link readback. The archive
 `directory-cpl3-guest-r4.tar.gz` is 8015575 bytes with SHA256
 `69c0c7cc0170fb11e3946b241022f668e168e8100629c9f2004eababe70e7962`.
 That preservation step added no HIA compiler invocation, native subject call
-or guest boot. These results qualify the local two-board composition and
-saved replay; the new dedicated hosted workflow still requires its own run.
+or guest boot.
+
+### Hosted readback
+
+The dedicated hosted run
+[53279731886](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53279731886)
+completed successfully at commit
+`10448f7b241a682acc129e311950bf351a824704`. Job `164999433270`
+passed the fresh prerequisites, both original lease guests, all four
+incorrect-implementation guests, both new CPL3 guests and the independent
+saved replay. The complete workflow therefore ran eight guests; the new
+composition itself accounts for two.
+
+The fresh CPL3 phase recorded 20 subject compiler invocations, two Core
+compiler invocations and two native admission calls. Its saved phase
+recorded zero subject compiler invocations, one Core compiler invocation,
+two native admission calls and zero guests. The final thirteen-profile and
+QEMU readback passed.
+
+The hosted archive reread all 6505 members. GitHub artifact
+`18458493189` is 68576611 bytes, SHA256
+`142d2ab57d7ae75c0fc48f6dad03d2195905382e1f09296b77402ab912a00ca3`.
+These identifiers were read from the completed job and artifact metadata;
+no separate local download of that artifact is claimed here.
 
 ## Reproduction
 
