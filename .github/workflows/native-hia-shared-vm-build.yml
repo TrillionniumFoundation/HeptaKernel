@@ -191,6 +191,17 @@ jobs:
               physical_zeroing_qualified=False, physical_publication_qualified=False,
               full_hia_rewrite_complete=False, full_linux_acceptance='HOLD'), sort_keys=True))
           PYCODE
+      - name: Check prepared frame routing and exact boot transport
+        run: |
+          make test-prepared-shared-vm-frame-source test-prepared-shared-vm-boot-binding \
+            PREPARED_SHARED_VM_SOURCE_REPORT=build/prepared-shared-vm-frame-source.json
+      - name: Compile and reread the prepared public VM frame
+        run: |
+          make build-prepared-shared-vm-frame \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/vm-views-compiler \
+            PREPARED_SHARED_VM_NATIVE_OUTPUT=build/prepared-shared-vm-frame-native
+          python3 -I -S -B tests/disk_init_prepared_shared_vm_frame_v1_build_support.py \
+            --verify-report build/prepared-shared-vm-frame-native/report.json
       - name: Preserve exact inactive caller and original ordinary providers
         if: always()
         uses: actions/upload-artifact@v4
@@ -207,6 +218,8 @@ jobs:
             build/shared-vm-build-ci
             build/shared-vm-publisher-native
             build/shared-vm-component-stack
+            build/prepared-shared-vm-frame-source.json
+            build/prepared-shared-vm-frame-native
             .github/workflows/native-hia-shared-vm-build.yml
             tests/record_shared_vm_build_ci.py
           include-hidden-files: true

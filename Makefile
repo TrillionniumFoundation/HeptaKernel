@@ -3710,3 +3710,6 @@ include tools/disk_init_exec_prepare_continue_v1.mk
 # Native normal-child accounting commits and supplied times(2) values.
 include tools/task_accounting_values_v1.mk
 include tools/disk_init_getrusage_nochild_v1.mk
+
+# Prepared shared VM source, native frame and final-image transport gates.
+include tools/prepared_shared_vm_v1.mk
