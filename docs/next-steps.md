@@ -18,7 +18,9 @@ now also passes 55 actual calls across 21 scenarios, all 65 pure checks and
 12 semantic saved controls. The complete preparation, reservation, binding,
 terminal-table and allocation-handoff sequence preserves full-width returns;
 all three graphs pass the unchanged strong stack gate at 65,200/65,536 bytes.
-Its complete 1,164-member evidence archive passes byte/mode readback. Continue
+Its complete 1,164-member evidence archive passes byte/mode readback. Hosted run
+53305412919 also passes the source checks, 55 actual calls, twelve saved controls
+and complete 5,596-member archive. Continue
 from this actual composed boundary through production pointer capture, the
 real physical materializer, terminal publication and old-address-space retirement.
 
@@ -81,22 +83,21 @@ and retained image selection are summarized in [implementation status](implement
    retains the full original failure and archive identity.
    Also continue the independent fresh runtime105-to109 chain under its
    corrected execution budget, retaining each route's original evidence.
-2. Qualify every unchanged original workload in the 24-case default campaign
-   against [newly source-built runtime120](prepared-runtime120-fresh-build-v1.md).
-   Both the [34-case heap/scalar migration](prepared-runtime120-heap-fresh-v1.md)
-   and [35-case shared-VM migration](prepared-runtime120-shared-vm-fresh-v1.md)
-   now pass with independent actual guest and saved evidence. The new default
-   observer must retain the complete original workload behavior while checking
-   the full prepared owner, both VM ledgers, epochs, private staging and physical
-   contents through successful mmap/mprotect and usercopy transactions. Preserve the
-   accepted immutable ELF, [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
-   [cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md),
-   [prepared caller profile](native-hia-panoncall.md), configured cold-owner
-   order, full-width statuses, physical custody and all original whole-stack
-   limits. Extend the real heap-backed route to remaining vector and descriptor
-   consumers, then qualify every workload in the complete default guest matrix.
-   Neither the 34-case nor 35-case prepared matrix substitutes for the original
-   runtime105 default campaign.
+2. Integrate the newly qualified [complete fresh120 default workload](prepared-runtime120-default-fresh-v1.md)
+   into an explicit production entry. Local R4 now passes all 24 original guests,
+   696 returns, 61 independent checks and all 36 saved controls, with the complete
+   734-file source closure and 8,567-member archive unchanged after readback.
+   The [34-case heap/scalar campaign](prepared-runtime120-heap-fresh-v1.md) and
+   [35-case shared-VM campaign](prepared-runtime120-shared-vm-fresh-v1.md) already
+   have independent local and hosted qualification. Bind all three complete
+   reports to the same fresh120 build and independently executed admission;
+   re-enter each original saved checker in a separate isolated interpreter.
+   Independently execute the new default workflow. Preserve accepted images,
+   configured cold-owner order, full-width statuses, complete physical custody
+   and all original strong stack limits. Extend remaining real heap-backed
+   vector and descriptor consumers. Keep runtime105 selected until the new
+   default-entry build/restore/selection path is itself qualified.
+
 3. Select real production consumers of the twelve [qualified atomic32
    derived and conditional interfaces](native-linux-atomic32-extensions-v1.md).
    Their original-C native comparison, concurrent retained returns,
