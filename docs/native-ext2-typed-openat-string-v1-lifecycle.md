@@ -323,6 +323,31 @@ Both also have separate byte-for-byte backups in the CI review directory.
 The six executable/reference/restoration source files and all original reports
 retain their qualification identities.
 
+## Independent hosted execution
+
+Clean GitHub run
+[53320436237](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53320436237)
+passed at commit 6d5ac4e07787f5d4035ffad1ea3a06d4760a58af.
+It freshly compiled the nine-object graph with 19 HIA compiler processes and
+one native gate, passed all 18 original stack proofs under the unchanged
+65,536-byte capacity, and completed all 231 continuous ordinary calls.
+Saved replay checked all 231 observations with no new subject call, library
+load, HIA compile or native gate.
+
+The job passed the 34 pure tests, 38 post-native receipt-control tests and
+13 Core restoration controls. Its source-pinned final check verified all
+402 workflow inputs before and after execution and every graph/native/saved
+source snapshot. The complete archived evidence independently reread
+**1,776 members**; its tar.gz contains **6,310,736 bytes**.
+
+GitHub artifact **18475163483** contains **6,466,458 bytes**, with digest
+`6f98a4c59e0536c9045f8ef505695c4f7fa3ffad484f820e9017b6b8d5c93ccf`.
+The complete job log and run/job/artifact metadata are retained. Raw child
+reports remain in the hosted artifact; this publication does not claim a
+separate local download or re-execution of that binary artifact.
+The [hosted receipt](../validation/native-ext2-string-lifecycle-hosted-20270102/passed-53320436237.json)
+records the exact source, successful steps, counts and evidence boundary.
+
 ## Remaining integration boundary
 
 This closes the ordinary parent-aware string-openat/continuous-FD lifecycle
