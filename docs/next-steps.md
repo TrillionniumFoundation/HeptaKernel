@@ -5,20 +5,21 @@ allocator milestone closes only its stated component tests. Work proceeds in
 dependency order, preserving the exact baseline and every unmet obligation in
 `compatibility/coverage.json`.
 
-## String pathname lifecycle integration — 2027-01-02
+## Owned pathname capture integration — 2027-01-02
 
-The [ordinary string-openat lifecycle](native-ext2-typed-openat-string-v1-lifecycle.md)
-now completes the original 105 calls and 126 additional parent-aware operations
-in the same live descriptor state, with complete saved replay. Its independent
-workflow covers the full 394-source union within 402 exact frozen inputs.
+The [ordinary owned pathname composition](native-ext2-owned-path-capture-v1.md)
+now performs the real scan and NUL-inclusive copy before the original complete
+parent-aware openat helpers. The actual campaign passes 48 standalone capture
+calls and all 231 original descriptor lifecycle calls, followed by complete
+saved replay and 20 semantic corruption controls. The original 53 provider
+functions and the strong-stack policy are retained.
 
-The next connection is an explicit filesystem pathname capture interface:
-preserve complete source bounds, NUL termination, error ordering, disjoint
-mutable capture storage and the existing provider ABI. A capture wrapper
-requiring 1,340,288 bytes needs 328 whole pages; it cannot inherit the existing
-327-page workspace qualification. Ordinary captured-buffer testing, kernel
-address-space access and production caller routing each retain their own
-execution and lifetime requirements.
+The remaining connection needs a 1,340,288-byte workspace with an actual
+328-page lifetime lease, production address-space pathname acquisition and
+the corresponding caller routing. Preserve complete source bounds,
+error ordering, disjoint private capture storage, full-width returns and all
+existing FD/OFD state transitions. The previous 327-page lease remains a
+separate, smaller qualification.
 
 ## Current execution order — 2027-01-02
 

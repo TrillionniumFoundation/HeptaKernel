@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_ext2_owned_path_capture_v1)
+import native_linux_strnchr_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+import native_linux_stpcpy_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_ext2_owned_path_capture_v1(source:readbuf,capture:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,capture:mutbuf)
+  capacity:usize = buffer.len(capture)
+  page:usize = const() {"value":4096}
+  shape:bool = compare.eq(capacity,page)
+  branch shape scan(source,capture) invalid()
+block scan(scan_source:readbuf,scan_capture:mutbuf)
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":4096}
+  result:u64 = call(scan_source,zero,limit) {"function":"native_linux_strnchr_v1"}
+  missing:u64 = const() {"value":18446744073709551615}
+  not_found:bool = compare.eq(result,missing)
+  branch not_found too_long() checked(scan_source,scan_capture,result)
+block checked(checked_source:readbuf,checked_capture:mutbuf,checked_result:u64)
+  bad:u64 = const() {"value":18446744073709551360}
+  faulted:bool = compare.eq(checked_result,bad)
+  branch faulted fault() admitted(checked_source,checked_capture,checked_result)
+block admitted(admitted_source:readbuf,admitted_capture:mutbuf,admitted_result:u64)
+  bound:u64 = const() {"value":4096}
+  within:bool = compare.lt(admitted_result,bound)
+  branch within copy(admitted_source,admitted_capture,admitted_result) corrupt()
+block copy(copy_source:readbuf,copy_capture:mutbuf,copy_length:u64)
+  one:u64 = const() {"value":1}
+  count:u64 = int.add.wrap(copy_length,one)
+  first:usize = const() {"value":0}
+  bytes:usize = int.cast(count) {"mode":"wrap"}
+  prefix:readbuf = borrow.read_range(copy_source,first,bytes)
+  copied:u64 = call(prefix,copy_capture) {"function":"native_linux_stpcpy_v1"}
+  _ = loan.end(prefix)
+  equal:bool = compare.eq(copied,copy_length)
+  branch equal returned(copied) corrupt()
+block returned(returned_value:u64)
+  ret(returned_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+block too_long()
+  long_value:u64 = const() {"value":18446744073709551580}
+  ret(long_value)
+block fault()
+  fault_value:u64 = const() {"value":18446744073709551602}
+  ret(fault_value)
+block corrupt()
+  corrupt_value:u64 = const() {"value":18446744073709551611}
+  ret(corrupt_value)
+end

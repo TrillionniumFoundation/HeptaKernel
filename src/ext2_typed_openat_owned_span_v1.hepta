@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_ext2_typed_openat_owned_span_v1)
+import native_ext2_typed_openat_string_preflight_v1(readbuf,mutbuf,readbuf) -> (u64) effects(read,trap)
+import native_ext2_owned_path_capture_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import top_prepare_v1(readbuf,mutbuf,readbuf) -> (u64) effects(read,trap)
+import dfo_op_state_at(mutbuf,u64) -> (u64) effects(read,trap)
+import top_dir_open_explicit_v1(readbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+import top_regular_open_explicit_v1(readbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+fn native_ext2_typed_openat_owned_span_v1(image:readbuf,workspace:mutbuf,source:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(image:readbuf,workspace:mutbuf,source:readbuf)
+  status:u64 = call(image,workspace,source) {"function":"owned_span_prepare"}
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready resolve(image,workspace) returned(status)
+block resolve(resolve_image:readbuf,resolve_workspace:mutbuf)
+  begin:usize = const() {"value":0}
+  context_bytes:usize = const() {"value":1336192}
+  path_bytes:usize = const() {"value":4096}
+  context:mutbuf = borrow.mut_range(resolve_workspace,begin,context_bytes)
+  path:readbuf = borrow.read_range(resolve_workspace,context_bytes,path_bytes)
+  plan:u64 = call(resolve_image,context,path) {"function":"top_prepare_v1"}
+  _ = loan.end(path)
+  _ = loan.end(context)
+  limit:u64 = const() {"value":9223372036854775808}
+  resolved:bool = compare.lt(plan,limit)
+  branch resolved publish(resolve_image,resolve_workspace,plan) returned(plan)
+block publish(publish_image:readbuf,publish_workspace:mutbuf,publish_plan:u64)
+  published:u64 = call(publish_image,publish_workspace,publish_plan) {"function":"owned_span_publish"}
+  ret(published)
+block returned(returned_status:u64)
+  ret(returned_status)
+end
+fn owned_span_prepare(image:readbuf,workspace:mutbuf,source:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(image:readbuf,workspace:mutbuf,source:readbuf)
+  workspace_bytes:usize = buffer.len(workspace)
+  required:usize = const() {"value":1340288}
+  shape:bool = compare.eq(workspace_bytes,required)
+  branch shape preflight(image,workspace,source) invalid()
+block preflight(preflight_image:readbuf,preflight_workspace:mutbuf,preflight_source:readbuf)
+  first:usize = const() {"value":0}
+  context_bytes:usize = const() {"value":1336192}
+  path_bytes:usize = const() {"value":4096}
+  context:mutbuf = borrow.mut_range(preflight_workspace,first,context_bytes)
+  path:readbuf = borrow.read_range(preflight_workspace,context_bytes,path_bytes)
+  status:u64 = call(preflight_image,context,path) {"function":"native_ext2_typed_openat_string_preflight_v1"}
+  _ = loan.end(path)
+  _ = loan.end(context)
+  preflight_zero:u64 = const() {"value":0}
+  admitted:bool = compare.eq(status,preflight_zero)
+  branch admitted capture(preflight_workspace,preflight_source) returned(status)
+block capture(capture_workspace:mutbuf,capture_source:readbuf)
+  offset:usize = const() {"value":1336192}
+  bytes:usize = const() {"value":4096}
+  destination:mutbuf = borrow.mut_range(capture_workspace,offset,bytes)
+  result:u64 = call(capture_source,destination) {"function":"native_ext2_owned_path_capture_v1"}
+  _ = loan.end(destination)
+  limit:u64 = const() {"value":4096}
+  captured:bool = compare.lt(result,limit)
+  zero:u64 = const() {"value":0}
+  branch captured returned(zero) returned(result)
+block returned(returned_status:u64)
+  ret(returned_status)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
+fn owned_span_publish(image:readbuf,workspace:mutbuf,plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(image:readbuf,workspace:mutbuf,plan:u64)
+  mask:u64 = const() {"value":4294967295}
+  inode:u64 = bit.and(plan,mask)
+  shift:u64 = const() {"value":32}
+  kind:u64 = int.shr.checked(plan,shift)
+  two:u64 = const() {"value":2}
+  is_directory:bool = compare.eq(kind,two)
+  first:usize = const() {"value":0}
+  context_bytes:usize = const() {"value":1336192}
+  context:mutbuf = borrow.mut_range(workspace,first,context_bytes)
+  flags_at:u64 = const() {"value":40}
+  flags:u64 = call(context,flags_at) {"function":"dfo_op_state_at"}
+  _ = loan.end(context)
+  branch is_directory directory(image,workspace,inode,flags) regular(image,workspace,inode,flags)
+block directory(directory_image:readbuf,directory_workspace:mutbuf,directory_inode:u64,directory_flags:u64)
+  directory_first:usize = const() {"value":0}
+  directory_bytes:usize = const() {"value":1336192}
+  directory_context:mutbuf = borrow.mut_range(directory_workspace,directory_first,directory_bytes)
+  directory_result:u64 = call(directory_image,directory_context,directory_inode,directory_flags) {"function":"top_dir_open_explicit_v1"}
+  _ = loan.end(directory_context)
+  ret(directory_result)
+block regular(regular_image:readbuf,regular_workspace:mutbuf,regular_inode:u64,regular_flags:u64)
+  regular_first:usize = const() {"value":0}
+  regular_bytes:usize = const() {"value":1336192}
+  regular_context:mutbuf = borrow.mut_range(regular_workspace,regular_first,regular_bytes)
+  regular_result:u64 = call(regular_image,regular_context,regular_inode,regular_flags) {"function":"top_regular_open_explicit_v1"}
+  _ = loan.end(regular_context)
+  ret(regular_result)
+end

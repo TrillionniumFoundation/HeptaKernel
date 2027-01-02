@@ -6,6 +6,27 @@ gates, 422 x86 syscall-table rows and 659 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Ordinary owned pathname capture — 2027-01-02
+
+The [owned pathname capture composition](native-ext2-owned-path-capture-v1.md)
+passes **279 actual calls**: 48 standalone captures and all 231 previous
+parent-aware descriptor lifecycle calls. Each combined open captures the
+actual readable source and reaches the original complete resolver/publication
+helpers through a single HIA entry. All 53 original function bodies remain
+byte-identical.
+
+The twelve-object graph contains 29 exports, 46 ABI records and 17 rel32 imports.
+All 29 exports pass the unchanged 65,536-byte strong-stack policy; the maximum
+requirement remains 65,104 bytes. Fresh construction uses 25 HIA compiler
+processes and one ordinary gate. Complete saved replay and 20 semantic
+corruption refusals pass, with the complete 404-source union unchanged.
+
+The workspace is 1,340,288 bytes and requires 328 pages. The previous 327-page
+lease does not cover this extent. Production address-space acquisition,
+workspace lifetime and caller routing remain the next integration obligations.
+The [actual R4 records](../validation/native-ext2-owned-path-capture-r4-20270102/README.md)
+retain the exact scope; no full-system gate or syscall completion is inferred.
+
 ## Ordinary parent-aware string paths and descriptor lifetimes — 2027-01-02
 
 The [string-openat lifecycle composition](native-ext2-typed-openat-string-v1-lifecycle.md)
