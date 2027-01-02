@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Independent saved hardware/memory oracle for the owned accounting hook."""
 from __future__ import annotations
-import hashlib, re, struct
+import hashlib, json, re, struct
 from pathlib import Path
 import task_cpu_clock_account_v1_oracle as transaction
 import x86_hpet_counter_v1_oracle as hardware
@@ -52,9 +52,24 @@ def trace(case, seed, cfg, count, mode):
     assert {0, 4, 16, 20, 240, 244} <= set(reads)
     assert all(256 + 32 * i in reads and 260 + 32 * i in reads for i in range(count))
     assert (case / "cpu-interrupts.log").read_bytes() == b""
-    assert (case / "qemu.stdout").read_bytes() == (case / "qemu.stderr").read_bytes() == b""
+    assert (case / "qemu.stderr").read_bytes() == b""
+    protocol = (case / "qemu.stdout").read_bytes()
+    received = [json.loads(line) for line in protocol.splitlines()]
+    journal = [json.loads(line) for line in (case / "qmp.jsonl").read_text().splitlines()]
+    assert received == [row["message"] for row in journal if row["direction"] == "receive"]
+    assert received and "QMP" in received[0]
+    assert all("error" not in row for row in received)
+    sent = [row["message"] for row in journal if row["direction"] == "send"]
+    assert [row["id"] for row in sent] == list(range(1, len(sent) + 1))
+    replies = [row for row in received if "id" in row]
+    assert [row["id"] for row in replies] == [row["id"] for row in sent]
+    assert all("return" in row for row in replies)
+    assert sent[0]["execute"] == "qmp_capabilities" and sent[1]["execute"] == "cont"
+    assert sent[-1]["execute"] == "quit"
+    assert sum(row["execute"] == "cont" for row in sent) == 1
     return dict(sha256=sha(raw), bytes=len(raw), reads=len(reads), writes=writes,
-                counter_details=details, cpu_interrupts_or_exceptions=0)
+                counter_details=details, cpu_interrupts_or_exceptions=0,
+                qmp_transport="stdio", qmp_stdout_sha256=sha(protocol), qmp_received_messages=len(received))
 
 def observe(image, case, board):
     case = Path(case)

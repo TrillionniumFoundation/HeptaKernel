@@ -6,9 +6,9 @@ native implementation is `src/task_hpet_cpu_account_hook_v1.hepta`; the ABI is
 `compatibility/task-hpet-cpu-account-hook-v1-abi.json`.
 
 The current evidence establishes the ordinary native hook and its complete
-provider graph. The fixed BSP hardware fixture is built, but its QEMU campaign
-has not yet executed. The default kernel runtime has not adopted this hook, and
-full Linux acceptance remains **HOLD**.
+provider graph, followed by eight executed PC/Q35 guests connecting the QEMU
+HPET device to the original clock/CPU/accounting owners. The default kernel
+runtime has not adopted this hook, and full Linux acceptance remains **HOLD**.
 
 ## Contract and state ownership
 
@@ -104,7 +104,7 @@ Observed hardware samples, privileged host calls, and guest executions are all
 **zero** in this host campaign. Its input samples are test data, not a claim of
 hardware execution.
 
-## Built hardware fixture and pending campaign
+## Executed hardware fixture
 
 The assembly fixture initializes the original HPET owner, clock domain, CPU
 owner, and accounting owner through their complete native exports. The fixed
@@ -116,17 +116,47 @@ All measured execution is CPL0 kernel time. The normal fixture performs seven
 kernel transitions, one exit transition, and one refused post-exit transition.
 It does not label any kernel execution as USER or IRQ time.
 
-The planned matrix has four images on both PC and Q35: zero counter epoch,
-high-word counter epoch, the complete publisher high-word status control, and
-HPET device-binding refusal. It requires **eight guest executions and 126 outer
-native export returns**; these are acceptance requirements, not observed counts.
+The completed matrix has four images on both PC and Q35. All **eight guest
+executions and 126 outer native export returns** were captured and independently
+checked, with status `QUALIFIED_HARDWARE_ACCOUNTING`:
 
-The runner captures complete owners and private workspace around each call,
+| Image on each board | Returns per guest | Observed result |
+| --- | ---: | --- |
+| Zero counter epoch | 24 | Eight accepted transitions; post-exit transition returns `9` with public state preserved |
+| Counter epoch `0x12345678fffffff0` | 24 | Same committed time and revisions, including the counter high word |
+| Complete publisher high-word status | 8 | Exact `4294967296` return; CPU/accounting public owners remain at revision `1` |
+| HPET device-binding refusal | 7 | Original HPET return `8`; hook is not called; all owners remain unchanged |
+
+Both normal counter epochs on both boards publish `2,782,550` ns of kernel time
+and leave CPU/accounting revisions at `9`. USER and IRQ accumulators remain
+zero. The final rejected post-exit transaction preserves the public state even
+though the earlier hardware sample succeeded. The original HPET period was
+`10,000,000` fs in all eight guests. These are results for this fixed QEMU
+configuration, not timing measurements from physical hardware.
+
+The runner captured complete owners and private workspace around each call,
 counter brackets, page tables, loaded text, control registers, stack guard,
 device registers, and QEMU HPET MMIO trace. Its saved oracle checks the original
-HPET and accounting semantics independently. A successful campaign must also
-pass replay with process and target loading disabled, and 15 saved semantic
-mutation controls.
+HPET and accounting semantics independently. Replay passed with process and
+target loading disabled: eight recorded guests, 126 recorded returns, and zero
+fresh guest/native/process calls. All 15 saved semantic mutation controls were
+rejected. They cover initial identities, sample period/counter/count, public CPU
+and accounting values, private packet identity, HPET owner, full-width status,
+rollback, supervisor mappings, native text, and the bottom stack guard.
+
+The first socket-based attempt stopped before any `cont` command because this
+execution environment denied `socket(AF_UNIX)`. Its failed report records zero
+completed guests. A separate paused QMP probe exposed an interpreter-selection
+mismatch and was correctly refused by the original launcher. Running with the
+admitted interpreter on `PATH` then passed the same unmodified gate.
+
+The dedicated runner now uses QEMU's QMP standard-input/output channel through
+inherited pipes. It keeps greeting, request IDs, events, error rejection, and
+bounded waits; every stdout byte is retained and compared with the complete
+received-message journal. The successful campaign was freshly rebuilt to bind
+this runner and its updated dedicated observer. The original HPET transport,
+hardware oracle, isolation producer, compiler locks, and binding gates were not
+modified.
 
 The original qualified QEMU isolation and runtime-binding gates remain required.
 If a host cannot supply the expected read-only system path, the caller must
@@ -167,7 +197,19 @@ The reports bind exact source snapshots, objects, compiler profiles, tools,
 images, and captured artifacts. Retain those artifacts and their qualified
 dependencies; a report by itself is insufficient for replay.
 
-After the fixed hardware campaign passes, runtime adoption still requires real
+Following this fixed hardware campaign, runtime adoption still requires real
 current-task ownership and lifecycle integration, truthful CPL3 syscall and IRQ
 phase boundaries, migration/concurrency handling where applicable, and the
 project's broader Linux acceptance gates.
+
+## Persistence after the local execution
+
+The completed local run produced a 3,921,706-byte checkpoint with SHA-256
+`1058f98cfdba7bcd6f29833388f2c6e193eda624fe7838a5630191b92b3db2c8`.
+A subsequent executor disconnection prevented its Library upload; that upload
+returned an explicit transport error. The observed eight-guest and fifteen-control
+results above describe that completed local execution. They do not assert that
+its raw memory and protocol captures are available from this commit. The source
+changes were separately preserved as Git objects. A fresh hosted execution with
+retained raw artifacts is required for a durable independently replayable capsule;
+missing raw observations must never be reconstructed from this summary.

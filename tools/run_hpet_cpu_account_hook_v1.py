@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Run and independently replay real HPET-to-accounting kernel-only guests."""
 from __future__ import annotations
-import argparse, ctypes, json, os, re, shutil, subprocess, sys, tempfile, time, traceback
+import argparse, ctypes, json, os, re, selectors, shutil, subprocess, sys, tempfile, time, traceback
 from pathlib import Path
 
 if sys.flags.optimize or not __debug__:
@@ -17,25 +17,102 @@ SCHEMA = "heptakernel.hpet-cpu-account-hook-guests.v1"
 CASES = [(board, name) for name in provider.CASES for board in ("pc", "q35")]
 identity, dump = provider.identity, provider.write_json
 
+class StdioQMP:
+    """The ordinary QMP protocol over inherited pipes, with complete raw capture."""
+    def __init__(self, process, directory):
+        assert process.stdin is not None and process.stdout is not None
+        self.writer, self.reader = process.stdin, process.stdout
+        self.log = (directory / "qmp.jsonl").open("wb")
+        self.raw = (directory / "qemu.stdout").open("wb")
+        self.selector = selectors.DefaultSelector()
+        self.selector.register(self.reader, selectors.EVENT_READ)
+        self.pending, self.serial = bytearray(), 0
+        try:
+            assert "QMP" in self.receive(timeout=60)
+            self.call("qmp_capabilities")
+        except BaseException:
+            self.close()
+            raise
+
+    def record(self, direction, value):
+        self.log.write((json.dumps(dict(direction=direction, monotonic_ns=time.monotonic_ns(), message=value),
+                                   sort_keys=True, separators=(",", ":")) + "\n").encode())
+        self.log.flush()
+
+    def accept(self, raw):
+        self.raw.write(raw)
+        self.raw.flush()
+        self.pending.extend(raw)
+
+    def receive(self, timeout=5):
+        deadline = time.monotonic() + timeout
+        while b"\n" not in self.pending:
+            remaining = deadline - time.monotonic()
+            assert remaining > 0 and self.selector.select(remaining), "QMP pipe timeout"
+            raw = os.read(self.reader.fileno(), 65536)
+            assert raw, "QMP EOF"
+            self.accept(raw)
+        line, rest = self.pending.split(b"\n", 1)
+        self.pending = bytearray(rest)
+        value = json.loads(line)
+        self.record("receive", value)
+        return value
+
+    def call(self, name, arguments=None):
+        self.serial += 1
+        value = dict(execute=name, id=self.serial)
+        if arguments is not None:
+            value["arguments"] = arguments
+        self.record("send", value)
+        payload = memoryview((json.dumps(value) + "\n").encode())
+        while payload:
+            size = self.writer.write(payload)
+            assert size is not None and size > 0, "QMP pipe write failed"
+            payload = payload[size:]
+        self.writer.flush()
+        while True:
+            result = self.receive()
+            if "event" in result:
+                continue
+            assert result.get("id") == self.serial and "error" not in result, result
+            return result["return"]
+
+    def hmp(self, command):
+        return self.call("human-monitor-command", {"command-line": command})
+
+    def finish(self):
+        # Called only after the QEMU process exits, so the pipe must reach EOF.
+        self.accept(self.reader.read())
+        while self.pending:
+            assert b"\n" in self.pending, "Incomplete trailing QMP message"
+            assert "event" in self.receive(), "Unexpected trailing QMP reply"
+
+    def close(self):
+        self.selector.close()
+        self.writer.close()
+        self.reader.close()
+        self.raw.close()
+        self.log.close()
+
 def run_case(output, board, name, image, qemu):
     output.mkdir()
     events = output / "trace-events"
     events.write_text("\n".join(transport.EVENTS) + "\n")
-    sock = output / "qmp.sock"
     argv = [str(qemu), "-machine", board + ",hpet=on,smm=off", "-cpu", "qemu64", "-smp", "1",
             "-m", "64M", "-accel", "tcg,thread=single", "-icount", "shift=0,align=off,sleep=off",
             "-nodefaults", "-display", "none", "-serial", "none", "-monitor", "none",
-            "-no-reboot", "-no-shutdown", "-S", "-qmp", "unix:" + str(sock) + ",server=on,wait=off",
+            "-no-reboot", "-no-shutdown", "-S", "-qmp", "stdio",
             "-kernel", image["image"]["path"], "-d", "int", "-D", str(output / "cpu-interrupts.log"),
             "-trace", "events=" + str(events) + ",file=" + str(output / "hpet-trace.log")]
     started = time.monotonic_ns()
-    dump(output / "command.json", dict(argv=argv, started_ns=started, board=board, image_case=name))
+    dump(output / "command.json", dict(argv=argv, started_ns=started, board=board, image_case=name,
+                                       qmp_transport="stdio"))
     qmp = process = None
-    stdout, stderr = (output / "qemu.stdout").open("wb"), (output / "qemu.stderr").open("wb")
+    stderr = (output / "qemu.stderr").open("wb")
     phase = None
     try:
-        process = subprocess.Popen(argv, stdout=stdout, stderr=stderr)
-        qmp = transport.QMP(sock, output / "qmp.jsonl")
+        process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, bufsize=0)
+        qmp = StdioQMP(process, output)
         qmp.call("cont")
         deadline = time.monotonic() + 60
         while True:
@@ -59,11 +136,12 @@ def run_case(output, board, name, image, qemu):
             transport.save_physical(qmp, oracle.BASE + 256 + 32 * i, 8, output / f"hpet-timer-{i}.bin")
         qmp.call("quit")
         process.wait(timeout=15)
+        qmp.finish()
         assert process.returncode == 0 and phase == 4, (process.returncode, phase, oracle.u64(oracle.read(memory, 0x2140f8, 8)))
         calls = oracle.u64(oracle.read(memory, 0x214028, 8))
         return dict(status="CAPTURED", board=board, image_case=name, phase=phase,
                     process_returncode=process.returncode, started_ns=started, finished_ns=time.monotonic_ns(),
-                    native_export_returns=calls)
+                    native_export_returns=calls, qmp_transport="stdio")
     finally:
         if qmp is not None:
             qmp.close()
@@ -74,10 +152,12 @@ def run_case(output, board, name, image, qemu):
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=5)
-        stdout.close()
         stderr.close()
-        if sock.exists():
-            sock.unlink()
+        if process is not None:
+            if process.stdin is not None:
+                process.stdin.close()
+            if process.stdout is not None:
+                process.stdout.close()
 
 def replay(path):
     saved = json.loads(Path(path).read_bytes())
