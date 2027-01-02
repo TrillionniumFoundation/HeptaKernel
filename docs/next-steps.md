@@ -30,9 +30,14 @@ now joins the same physical owners and leases. Its [complete v2 matrix](director
 passes all 20 PC/Q35 guests, 1,728 public HIA returns and 1,008 full-state trace
 events, complete saved replay and full archive readback. Independent hosted
 run 53293169994 also passes all stages and its complete 7,651-member archive.
-The next device
-composition must produce the 8 MiB snapshot through actual virtio reads and
-preserve exclusive DMA/context lifetime through the complete guest.
+The [v3 device composition](directory-workspace327-fd-cpl3-guest-v3.md)
+now passes all twenty guests with actual virtio snapshot production: 106,532
+sector reads, 1,928 complete public returns and all 1,008 original trace events.
+Its thirty-one-object linked image passes all four original strong stack phases
+in every case. Independent saved replay and all device, transport, trace and
+projection controls pass, followed by full 4,079-member archive recovery.
+Continue pathname resolution and production routing while retaining exclusive
+DMA/context ownership through each guest's complete lifetime.
 
 The [prepared heap campaign](prepared-heap-cpl3-usercopy-v1.md) now qualifies
 34 actual guests and 172 returns on the retained runtime120 image, including
@@ -99,16 +104,16 @@ and retained image selection are summarized in [implementation status](implement
    to the current sources. The remaining work is allocation lifetime,
    coherent-memory ownership and the consumer's complete concurrency contract
    in a composed image.
-4. Connect device-produced directory snapshots to the
-   [complete CPL3 owner-v2 and 327-page lease matrix](directory-workspace327-fd-cpl3-guest-v2.md).
-   All ten original cases already pass on both boards through the real planner,
-   protected transfer terminal, syscall capture, copyout and return. The next
-   31-object composition must bind the actual virtio producer, whole native
-   stack, E820 reservations, complete ELF projection and retained DMA/context
-   ownership before adding pathname resolution and the production syscall route. Retain one exclusive FD/OFD, immutable image and stable user mapping
-   through syscall217 capture, complete enumeration, copyout and return.
-   Connect paired process lifetime to real reserved memory, loader retirement,
-   callback/TLS execution, wait/reap and selected-frame return.
+4. Integrate the [qualified device-produced directory snapshot](directory-workspace327-fd-cpl3-guest-v3.md)
+   with pathname resolution and the production syscall route. The complete
+   ten-case PC/Q35 owner-v2 and 327-page lease matrix now passes after actual
+   virtio reads, including 1,928 complete public returns, all four strong stack
+   phases, full saved replay and complete archive recovery. Retain the original
+   exclusive FD/OFD, snapshot contents, stable user mapping and DMA/context
+   ownership. The current snapshot mapping remains supervisor-writeable with
+   NX=0; its logical immutability is bound to this fixed sequential caller.
+   A concurrent or reusable production device route needs its own ownership
+   and completion protocol.
 5. Expand the complete Linux source/configuration/UAPI, architecture, driver,
    filesystem, socket and SMP obligations in the acceptance manifest. Qualify
    each new production route in its complete image before moving its status.
