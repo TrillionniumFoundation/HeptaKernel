@@ -10,9 +10,12 @@ instruction-exact CPL3 residence time.
 
 This batch contains the ordinary owner, independent integer oracle, complete
 object build checks, controlled full-width provider returns and CI campaign.
-At source publication, native and guest outcomes are pending. The initial CI
-stage reports zero guests and zero hardware samples. A complete, separately
-bound IRET/Capture/return guest campaign remains required for boundary credit.
+The initial ordinary native campaign passed on commit
+`62de178d686e5b555accd4b97535b5d230642924`: ten actual compiler invocations,
+three complete graphs and ninety actual guarded native calls, followed by
+no-execution saved replay. It reports zero guests and zero hardware samples.
+A complete, separately bound IRET/Capture/return guest campaign remains required
+for boundary credit.
 
 ## Ordinary owner and transaction
 
@@ -80,7 +83,7 @@ owner), 259 (invalid owner), 260 (identity/revision), 261 (sequence/chronology),
 262 (revision/total capacity) and 264 (noninitial seed). Original clock nonzero
 returns are forwarded at full 64-bit width. Only full-width zero is accepted.
 
-## Prepared native campaign
+## Ordinary native campaign
 
 The builder twice compiles five complete source/object pairs: the handoff
 owner, original converter, original clock domain and two controlled complete
@@ -95,7 +98,7 @@ Library text is checked before and after native calls. Stack analysis retains
 the threefold margin and 4096-byte reserve. This ordinary proof does not qualify
 the later CPL3 transport stack.
 
-The host campaign prepares 75 independent cases, twelve calls retaining one
+The host campaign executes 75 independent cases, twelve calls retaining one
 actual native owner buffer, and three controlled full-width refusals. The
 retained sequence exercises second-conversion failure and retry at the same
 canonical generation. Cases cover root shapes, full-width identities and
@@ -130,5 +133,66 @@ The workflow is `.github/workflows/native-task-hpet-handoff-bracket-v1.yml`.
 Its initial ordinary campaign does not qualify privileged endpoints,
 current-task ownership, interrupts, NMI, migration, SMP, scheduling, default
 runtime adoption or full Linux compatibility. Whole-Linux acceptance remains
-`HOLD`. Native and guest observations must be recorded from actual subsequent
-runs, without promoting this source candidate to an execution result.
+`HOLD`. The ordinary execution result below does not qualify the pending
+hardware boundary guest.
+
+## Recorded hosted ordinary result
+
+The corrected workflow ran at commit
+`62de178d686e5b555accd4b97535b5d230642924`:
+
+- [Workflow run 53256748663](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53256748663).
+- [Job 164926295771](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53256748663/job/164926295771).
+- [Raw artifact 18448379122](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53256748663/artifacts/18448379122),
+  `native-handoff-bracket-53256748663-1`.
+
+The job log records all eleven workflow stages as successful, including source
+syntax validation, restoration of all thirteen pinned compiler profiles, fresh
+native compilation, real native calls, saved replay, checkpoint readback and
+artifact upload. The summary is `ORDINARY_HANDOFF_BRACKET_CI_PASS`.
+
+| Observed result | Count or value |
+| --- | --- |
+| Actual compiler invocations | 10 |
+| Complete objects in each graph | 3 |
+| Complete graphs | 3: normal, first-high-zero, second-high-zero |
+| Actual guarded ordinary native calls | 90 |
+| Calls retaining one real native owner buffer | 12 |
+| Controlled full-width nonzero returns | 3 |
+| Maximum standalone stack requirement, including retained margin/reserve | 33,184 bytes |
+| Saved replay recorded native calls | 90 |
+| Saved replay fresh native calls, guests and subprocess calls | 0, 0, 0 |
+| Actual hardware samples and guest executions | 0, 0 |
+| Qualified actual boundary wiring | false |
+| Strict hardware CPL3 residence | false |
+| Existing CPU owner modification | false |
+| Default runtime integration | false |
+
+The final summary binds these exact raw reports:
+
+| Report | Bytes | SHA256 |
+| --- | ---: | --- |
+| `build/report.json` | 184102 | `21417e134dee8ebedc1dd5ade06cd7c1450e63f1e83c534734a53d73defc472b` |
+| `host/report.json` | 1767 | `a2b7704ad795252c638fafd70cdc0fd331289eb80ccc79a31305c7d173ff174f` |
+| `host/saved-replay.json` | 233 | `24599e7e4a24f3a526c05d6da4b761e34254943368caeec74455ee5f09e48c53` |
+| `static-report.json` | 2803 | `9b55292e2bd818ab0abcf1308c9796013c80fec79e21fbc12a20863cd60fc9cf` |
+| `toolchains/report.json` | 25039 | `38d15eb9a7d0f4d7a3a4f64da2d8277c0b09a199713dbd6bd2a63d7547bb2d79` |
+
+The uploaded ZIP is 50,134,417 bytes, with SHA256
+`ee3ca1f64e8f441a665c8b60da79750fcf62209d2e4b28ce94e5d8fc2292fe29`.
+GitHub reports its expiry as `2027-02-01T06:00:34Z`; this is a hosted artifact,
+not a claim of indefinite preservation or a Library save.
+
+The enclosed mode-preserving checkpoint tar is 166,799,360 bytes, SHA256
+`ecea12798bf7762028837adabea65c3c74ef9b225f4fa66f5db7f0893108cc49`.
+The archiver read back all 3,788 members, including 3,650 regular files and 88
+executable files. It compared payload hashes, modes, uid/gid, timestamps and
+the complete inventory, then re-inventoried the original directory. The raw
+directory remains in the same uploaded artifact as a separate fallback.
+Executable modes must be restored from the tar, using its accompanying
+`readback.json` and `member-manifest.json`; the upload of loose files alone
+does not preserve executable bits.
+
+This result closes the ordinary owner transaction and full-width refusal
+campaign for this source snapshot. Hardware acquisition, the real complete
+IRET/Capture/return path and its integrated stack proof remain separate work.
